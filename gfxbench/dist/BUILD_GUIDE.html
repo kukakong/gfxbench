@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GFXBench Android 编译指南</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 960px; margin: 0 auto; padding: 20px; line-height: 1.6; color: #333; }
+        h1 { color: #1a73e8; border-bottom: 2px solid #1a73e8; padding-bottom: 10px; }
+        h2 { color: #333; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-top: 40px; }
+        h3 { color: #555; }
+        table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+        th { background-color: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background-color: #fafafa; }
+        code { background-color: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+        pre { background-color: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; border-left: 3px solid #1a73e8; }
+        pre code { background: none; padding: 0; }
+        .warning { background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 5px; padding: 12px 15px; margin: 15px 0; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; padding: 12px 15px; margin: 15px 0; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 5px; padding: 12px 15px; margin: 15px 0; }
+        .info { background-color: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px; padding: 12px 15px; margin: 15px 0; }
+        .toc { background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 5px; padding: 15px 20px; margin: 20px 0; }
+        .toc ul { padding-left: 20px; }
+        .toc li { margin: 5px 0; }
+        a { color: #1a73e8; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 0.85em; font-weight: 600; }
+        .badge-32 { background-color: #ffc107; color: #333; }
+        .badge-64 { background-color: #28a745; color: #fff; }
+    </style>
+</head>
+<body>
+    <h1>GFXBench Android 编译指南</h1>
+
+    <div class="info">
+        <strong>项目概述：</strong>GFXBench 是一款专业的 GPU 基准测试工具，支持 OpenGL ES、Vulkan 等图形 API。本项目基于 <a href="https://github.com/kukakong/gfxbench">kukakong/gfxbench</a> 仓库编译，生成可在 Android 设备上运行的 APK。<br>
+        <strong>版本：</strong>GFXBench 5.1.5 &nbsp;|&nbsp; <strong>产品ID：</strong>gfxbench &nbsp;|&nbsp; <strong>许可：</strong>BSD-3-Clause (代码), CC BY 4.0 (资源)
+    </div>
+
+    <div class="toc">
+        <strong>目录</strong>
+        <ul>
+            <li><a href="#output">编译产出</a></li>
+            <li><a href="#requirements">环境要求</a></li>
+            <li><a href="#download">下载与安装步骤</a></li>
+            <li><a href="#build">编译步骤</a></li>
+            <li><a href="#issues">编译中遇到的问题及解决方案</a></li>
+            <li><a href="#usage">使用说明</a></li>
+            <li><a href="#structure">项目结构</a></li>
+        </ul>
+    </div>
+
+    <h2 id="output">编译产出</h2>
+    <table>
+        <thead>
+            <tr><th>文件</th><th>架构</th><th>大小</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>gfxbench-armeabi-v7a.apk</code></td>
+                <td><span class="badge badge-32">32位 ARMv7</span></td>
+                <td>~7 MB</td>
+                <td>适用于 32 位 Android 设备</td>
+            </tr>
+            <tr>
+                <td><code>gfxbench-arm64-v8a.apk</code></td>
+                <td><span class="badge badge-64">64位 ARM64</span></td>
+                <td>~8 MB</td>
+                <td>适用于 64 位 Android 设备</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="requirements">环境要求</h2>
+    <h3>软件依赖</h3>
+    <table>
+        <thead><tr><th>工具</th><th>版本</th><th>说明</th></tr></thead>
+        <tbody>
+            <tr><td>CMake</td><td>&gt;= 3.5 (测试 3.28.3)</td><td>构建系统</td></tr>
+            <tr><td>Android NDK</td><td>28.0.12674087</td><td>原生代码编译</td></tr>
+            <tr><td>Android SDK</td><td>API 35, Build-Tools 35.0.0</td><td>Android 开发工具</td></tr>
+            <tr><td>Swig</td><td>&gt;= 3.0.12 (测试 4.2.0)</td><td>JNI 绑定生成</td></tr>
+            <tr><td>Java JDK</td><td>17</td><td>Java 编译</td></tr>
+            <tr><td>Python</td><td>3.x</td><td>构建脚本</td></tr>
+            <tr><td>CUDA Toolkit</td><td>11.8</td><td>cudaw 模块依赖 (仅需头文件)</td></tr>
+        </tbody>
+    </table>
+
+    <h3>环境变量</h3>
+<pre><code>export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export PATH=$JAVA_HOME/bin:$PATH
+export ANDROID_NDK=$HOME/android-sdk/ndk/28.0.12674087
+export ANDROID_HOME=$HOME/android-sdk
+export NG_CMAKE_TOOLCHAIN_FILE=$HOME/android-sdk/ndk/28.0.12674087/build/cmake/android.toolchain.cmake
+export CUDAToolkit_ROOT=/usr/local/cuda
+export WORKSPACE=$PWD</code></pre>
+
+    <h2 id="download">下载与安装步骤</h2>
+
+    <h3>1. 克隆源码</h3>
+<pre><code>git clone https://github.com/kukakong/gfxbench.git
+cd gfxbench</code></pre>
+    <div class="warning">主仓库 (gfxbench) 依赖同级目录下的 gfxbench40、gfxbench50、gfxbench-data 等子项目。请确保这些目录与 gfxbench 目录在同一工作区中。</div>
+
+    <h3>2. 安装 Android SDK/NDK</h3>
+<pre><code># 下载 Android SDK 命令行工具
+SDK_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+SDK_DIR="$HOME/android-sdk"
+mkdir -p "$SDK_DIR" &amp;&amp; cd "$SDK_DIR"
+curl -o cmdline-tools.zip "$SDK_URL"
+unzip cmdline-tools.zip -d cmdline-tools
+mkdir -p "$SDK_DIR/cmdline-tools/latest"
+mv cmdline-tools/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
+
+# 安装 NDK 和 Build Tools
+export ANDROID_HOME="$SDK_DIR"
+export PATH="$SDK_DIR/cmdline-tools/latest/bin:$PATH"
+yes | sdkmanager --licenses
+sdkmanager "ndk;28.0.12674087" "build-tools;35.0.0" "platforms;android-35" "platform-tools"</code></pre>
+
+    <p>或者直接下载 NDK：</p>
+<pre><code>cd /tmp
+curl -L -o android-ndk-r28-linux.zip "https://dl.google.com/android/repository/android-ndk-r28-linux.zip"
+unzip android-ndk-r28-linux.zip
+mv android-ndk-r28 $HOME/android-sdk/ndk/28.0.12674087</code></pre>
+
+    <h3>3. 安装 CUDA 头文件</h3>
+<pre><code>mkdir -p /usr/local/cuda
+cd /tmp
+curl -L -o cuda_11.8.0_linux.x86_64.run \
+  "https://developer.download.nvidia.com/compute/cuda/11.8.0/local_installers/cuda_11.8.0_520.61.05_linux.run"
+sh cuda_11.8.0_linux.x86_64.run --toolkit --silent --override
+
+# 或者仅提取头文件：
+sh cuda_11.8.0_linux.x86_64.run --extract=/tmp/cuda_extract
+cp -r /tmp/cuda_extract/cuda_cudart/include/* /usr/local/cuda/include/
+cp -r /tmp/cuda_extract/cuda_cccl/include/* /usr/local/cuda/include/</code></pre>
+
+    <h3>4. 安装其他依赖</h3>
+<pre><code>sudo apt-get update
+sudo apt-get install -y cmake build-essential ninja-build swig python3 openjdk-17-jdk</code></pre>
+
+    <h2 id="build">编译步骤</h2>
+
+    <h3>方法一：使用官方构建脚本</h3>
+
+    <h4>编译 32位 APK (armeabi-v7a)</h4>
+<pre><code>export WORKSPACE=$PWD
+export PLATFORM=android-armv7a
+export CONFIG=Release
+export APPLICATION_TYPE=gui
+export BUNDLE_DATA=true
+export MAKEFLAGS="-j$(nproc)"
+
+# 第一步：编译第三方库
+scripts/build-3rdparty.sh
+
+# 第二步：编译主项目
+scripts/build.sh</code></pre>
+
+    <h4>编译 64位 APK (arm64-v8a)</h4>
+<pre><code>export WORKSPACE=$PWD
+export PLATFORM=android-arm64-v8a
+export CONFIG=Release
+export APPLICATION_TYPE=gui
+export BUNDLE_DATA=true
+export MAKEFLAGS="-j$(nproc)"
+
+scripts/build-3rdparty.sh
+scripts/build.sh</code></pre>
+
+    <h4>多架构一次性编译</h4>
+<pre><code>export WORKSPACE=$PWD
+export PLATFORMS="android-armv7a android-arm64-v8a"
+scripts/build-multiarch-apk.sh</code></pre>
+
+    <h3>方法二：手动构建 APK (绕过 Gradle)</h3>
+    <div class="info">当 Gradle 因网络问题无法下载 Android Gradle Plugin 时，可以使用手动构建方式。</div>
+<pre><code># 先编译原生库 (BUILD_APK=false 跳过 Gradle)
+export WORKSPACE=$PWD
+export PLATFORM=android-armv7a  # 或 android-arm64-v8a
+export CONFIG=Release
+export APPLICATION_TYPE=gui
+export BUILD_APK=false
+export MAKEFLAGS="-j$(nproc)"
+
+scripts/build-3rdparty.sh
+scripts/build.sh
+
+# 然后手动构建 APK
+bash build_apk_manual.sh armeabi-v7a   # 32位
+bash build_apk_manual.sh arm64-v8a     # 64位</code></pre>
+
+    <h2 id="issues">编译中遇到的问题及解决方案</h2>
+
+    <h3>问题 1：CUDA 头文件缺失</h3>
+    <div class="error">
+        <strong>错误信息：</strong><br>
+        <code>cp: cannot stat '/usr/local/cuda/include': No such file or directory</code><br>
+        <code>CMake Error at CMakeLists.txt:20 (message): Failed to copy CUDA headers</code>
+    </div>
+    <p><strong>原因：</strong><code>frameworks/cudaw/CMakeLists.txt</code> 在 Android 构建时会尝试复制 <code>/usr/local/cuda/include</code> 目录。</p>
+    <p><strong>解决方案：</strong>安装 CUDA Toolkit 或仅安装 CUDA 头文件（参见上方安装步骤）。</p>
+
+    <h3>问题 2：Gradle 无法下载 Android Gradle Plugin</h3>
+    <div class="error">
+        <strong>错误信息：</strong><br>
+        <code>Plugin [id: 'com.android.application', version: '8.9.3'] was not found</code><br>
+        <code>Network is unreachable</code>
+    </div>
+    <p><strong>原因：</strong>Gradle Daemon 在沙箱环境中无法访问外部网络下载 AGP 插件。</p>
+    <p><strong>解决方案：</strong>使用手动 APK 构建脚本 (<code>build_apk_manual.sh</code>)，绕过 Gradle 直接使用 Android SDK 命令行工具构建 APK。</p>
+
+    <h3>问题 3：Gradle Wrapper 下载超时</h3>
+    <div class="error">
+        <strong>错误信息：</strong><br>
+        <code>Downloading from https://services.gradle.org/distributions/gradle-8.11.1-all.zip failed: timeout</code>
+    </div>
+    <p><strong>原因：</strong>网络限制导致 Gradle Wrapper 无法下载 Gradle 发行版。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+        <li>手动下载 Gradle 并放入缓存目录：</li>
+    </ol>
+<pre><code>curl -L -o /tmp/gradle-8.11.1-all.zip "https://services.gradle.org/distributions/gradle-8.11.1-all.zip"
+mkdir -p ~/.gradle/wrapper/dists/gradle-8.11.1-all/custom/
+cp /tmp/gradle-8.11.1-all.zip ~/.gradle/wrapper/dists/gradle-8.11.1-all/custom/
+cd ~/.gradle/wrapper/dists/gradle-8.11.1-all/custom/
+unzip gradle-8.11.1-all.zip
+touch gradle-8.11.1-all.zip.ok</code></pre>
+    <ol start="2">
+        <li>或修改 <code>app_android/CMakeLists.txt</code> 使用系统安装的 Gradle。</li>
+    </ol>
+
+    <h3>问题 4：Java 版本不兼容</h3>
+    <p><strong>原因：</strong>项目需要 Java 17，但系统可能安装了其他版本。</p>
+    <p><strong>解决方案：</strong></p>
+<pre><code>sudo apt-get install openjdk-17-jdk
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export PATH=$JAVA_HOME/bin:$PATH</code></pre>
+
+    <h2 id="usage">使用说明</h2>
+
+    <h3>安装 APK</h3>
+<pre><code># 安装 32位版本
+adb install gfxbench-armeabi-v7a.apk
+
+# 安装 64位版本
+adb install gfxbench-arm64-v8a.apk</code></pre>
+    <div class="info">32位 APK 适用于所有 Android 设备，64位 APK 仅适用于支持 ARM64 的设备。推荐在 64位 设备上使用 64位 版本以获得更好的性能。</div>
+
+    <h3>运行测试</h3>
+    <ol>
+        <li>在 Android 设备上启动 GFXBench 应用</li>
+        <li>选择要运行的测试项目（如 Car Chase, Manhattan, T-Rex 等）</li>
+        <li>点击开始测试</li>
+        <li>等待测试完成，查看结果</li>
+    </ol>
+
+    <h3>支持的测试项目</h3>
+    <ul>
+        <li><strong>GFXBench 4.0 测试：</strong>gl_alu, gl_blending, gl_driver, gl_egypt, gl_fill, gl_manhattan, gl_tess, gl_trex 等</li>
+        <li><strong>GFXBench 5.0 测试：</strong>gl_5_high, gl_5_normal, vulkan_5_high, vulkan_5_normal 等</li>
+        <li><strong>渲染 API：</strong>OpenGL ES 3.1, Vulkan</li>
+    </ul>
+
+    <h3>开发者模式</h3>
+    <p>如需使用命令行测试运行器 (testfw_app)，请使用 <code>APPLICATION_TYPE=developer</code> 编译：</p>
+<pre><code>export APPLICATION_TYPE=developer
+scripts/build.sh
+
+# 安装
+adb install tfw-pkg/bin/testfw_app-release.apk
+adb push tfw-pkg/config /sdcard/kishonti/tfw/config
+adb push tfw-pkg/data /sdcard/kishonti/tfw/data</code></pre>
+
+    <h2 id="structure">项目结构</h2>
+<pre>gfxbench/
+├── CMakeLists.txt          # 主构建配置
+├── tfw_package.cmake       # 打包配置
+├── product                 # 产品定义
+├── resources/              # 测试列表和配置资源
+├── scripts/                # 构建脚本
+├── dist/                   # 编译产出目录
+│   ├── gfxbench-armeabi-v7a.apk
+│   ├── gfxbench-arm64-v8a.apk
+│   ├── BUILD_GUIDE.md
+│   └── BUILD_GUIDE.html
+├── gfxbench40/             # GFXBench 4.0 源码
+├── gfxbench50/             # GFXBench 5.0 源码
+├── gfxbench-data/          # 测试数据
+├── frameworks/             # 框架代码
+├── 3rdparty/               # 第三方库
+└── app_android/            # Android 应用项目</pre>
+
+    <hr>
+    <p style="text-align: center; color: #999; font-size: 0.85em;">
+        参考链接：
+        <a href="https://github.com/kukakong/gfxbench">GitHub 仓库</a> |
+        <a href="https://developer.android.com/sdk/ndk/index.html">Android NDK</a> |
+        <a href="https://developer.nvidia.com/cuda-toolkit-archive">CUDA Toolkit</a>
+    </p>
+</body>
+</html>
