@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GFXBench 测试分析报告</title>
+<style>
+:root {
+  --primary: #1a237e;
+  --primary-light: #3949ab;
+  --primary-dark: #0d1642;
+  --accent: #00b0ff;
+  --accent-light: #69e2ff;
+  --bg: #f5f7fa;
+  --bg-card: #ffffff;
+  --bg-code: #1e1e2e;
+  --text: #2c3e50;
+  --text-light: #7f8c8d;
+  --text-code: #cdd6f4;
+  --border: #e0e6ed;
+  --success: #27ae60;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+  --info: #3498db;
+  --sidebar-w: 280px;
+  --header-h: 64px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ===== Header ===== */
+.header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--header-h);
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  z-index: 1000;
+  box-shadow: var(--shadow-md);
+}
+.header-logo {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.header-logo span { color: var(--accent-light); }
+.header-sub {
+  margin-left: 16px;
+  font-size: 13px;
+  opacity: 0.75;
+  border-left: 1px solid rgba(255,255,255,0.3);
+  padding-left: 16px;
+}
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  margin-right: 16px;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  width: var(--sidebar-w);
+  height: calc(100vh - var(--header-h));
+  background: var(--bg-card);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 900;
+  padding: 20px 0;
+  transition: transform 0.3s ease;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.sidebar-section {
+  padding: 8px 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-light);
+  margin-top: 12px;
+}
+.sidebar a {
+  display: flex;
+  align-items: center;
+  padding: 9px 20px 9px 28px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+.sidebar a:hover {
+  background: rgba(26,35,126,0.04);
+  color: var(--primary);
+  border-left-color: var(--accent);
+}
+.sidebar a.active {
+  background: rgba(26,35,126,0.08);
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+.sidebar a .nav-icon {
+  width: 20px;
+  margin-right: 8px;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.6;
+}
+.sidebar-sub a {
+  padding-left: 52px;
+  font-size: 13px;
+}
+
+/* ===== Main ===== */
+.main {
+  margin-left: var(--sidebar-w);
+  margin-top: var(--header-h);
+  padding: 32px 40px 80px;
+  max-width: 1100px;
+}
+
+/* ===== Section ===== */
+.section {
+  margin-bottom: 48px;
+  scroll-margin-top: calc(var(--header-h) + 20px);
+}
+.section-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-title::before {
+  content: '';
+  width: 5px;
+  height: 28px;
+  background: linear-gradient(180deg, var(--accent), var(--primary));
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.section-desc {
+  color: var(--text-light);
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+/* ===== Card ===== */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  background: linear-gradient(135deg, rgba(26,35,126,0.02), rgba(0,176,255,0.02));
+}
+.card-header:hover { background: linear-gradient(135deg, rgba(26,35,126,0.05), rgba(0,176,255,0.05)); }
+.card-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-title .badge {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.badge-gl { background: #e3f2fd; color: #1565c0; }
+.badge-vk { background: #fce4ec; color: #c62828; }
+.badge-es2 { background: #e8f5e9; color: #2e7d32; }
+.badge-es3 { background: #fff3e0; color: #e65100; }
+.badge-es31 { background: #f3e5f5; color: #7b1fa2; }
+
+.card-toggle {
+  font-size: 18px;
+  color: var(--text-light);
+  transition: transform 0.3s;
+}
+.card.collapsed .card-toggle { transform: rotate(-90deg); }
+.card-body {
+  padding: 20px 24px;
+  transition: max-height 0.35s ease, padding 0.35s ease, opacity 0.25s ease;
+  max-height: 3000px;
+  opacity: 1;
+  overflow: hidden;
+}
+.card.collapsed .card-body {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+/* ===== Info Grid ===== */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.info-item {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+}
+.info-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+}
+.info-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ===== Subsection ===== */
+.subsection {
+  margin-bottom: 16px;
+}
+.subsection-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary-light);
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+
+/* ===== Code ===== */
+.code-block {
+  background: var(--bg-code);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 10px 0;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", "Fira Code", "Source Code Pro", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-code);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.code-block .kw { color: #cba6f7; }
+.code-block .fn { color: #89b4fa; }
+.code-block .str { color: #a6e3a1; }
+.code-block .num { color: #fab387; }
+.code-block .cm { color: #6c7086; font-style: italic; }
+.code-block .type { color: #f9e2af; }
+.code-block .op { color: #89dceb; }
+.code-ref {
+  display: inline-block;
+  background: rgba(0,176,255,0.1);
+  color: var(--primary);
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 2px 0;
+}
+
+/* ===== Tables ===== */
+.table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+thead th {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: #fff;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+thead th:first-child { border-radius: var(--radius) 0 0 0; }
+thead th:last-child { border-radius: 0 var(--radius) 0 0; }
+tbody td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+tbody tr:hover { background: rgba(26,35,126,0.03); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) { background: rgba(0,0,0,0.015); }
+tbody tr:nth-child(even):hover { background: rgba(26,35,126,0.05); }
+
+/* ===== Flow Steps ===== */
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 16px 0;
+  align-items: stretch;
+}
+.flow-step {
+  flex: 1;
+  min-width: 140px;
+  text-align: center;
+  padding: 16px 12px;
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.flow-step:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.flow-step:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.flow-step:not(:last-child)::after {
+  content: '▶';
+  position: absolute;
+  right: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: var(--primary);
+  font-size: 12px;
+  background: var(--bg-card);
+  padding: 4px 0;
+}
+.flow-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.flow-step-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.flow-step-desc {
+  font-size: 12px;
+  color: var(--text-light);
+  line-height: 1.5;
+}
+
+/* ===== Formula Box ===== */
+.formula-box {
+  background: linear-gradient(135deg, rgba(26,35,126,0.04), rgba(0,176,255,0.04));
+  border: 1px solid rgba(26,35,126,0.12);
+  border-radius: var(--radius-lg);
+  padding: 20px 28px;
+  margin: 16px 0;
+  text-align: center;
+}
+.formula {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 1px;
+}
+.formula-desc {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-top: 8px;
+}
+
+/* ===== Metric Cards ===== */
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.metric-card {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid var(--border);
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.metric-icon { font-size: 24px; margin-bottom: 6px; }
+.metric-name { font-size: 12px; color: var(--text-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-val { font-size: 14px; font-weight: 700; color: var(--primary); margin-top: 4px; }
+
+/* ===== Bottleneck Tag ===== */
+.bottleneck-tag {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 2px;
+}
+.bottleneck-alu { background: #e8eaf6; color: #283593; }
+.bottleneck-rop { background: #fce4ec; color: #880e4f; }
+.bottleneck-cpu { background: #fff3e0; color: #bf360c; }
+.bottleneck-bw { background: #e0f2f1; color: #004d40; }
+.bottleneck-mem { background: #f3e5f5; color: #4a148c; }
+.bottleneck-tess { background: #e8f5e9; color: #1b5e20; }
+.bottleneck-compute { background: #fff8e1; color: #f57f17; }
+.bottleneck-general { background: #eceff1; color: #37474f; }
+
+/* ===== Highlight ===== */
+.hl { background: rgba(0,176,255,0.12); padding: 1px 6px; border-radius: 3px; font-weight: 600; }
+
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  .main { margin-left: 0; padding: 24px 20px 60px; }
+  .menu-toggle { display: block; }
+  .flow-steps { flex-direction: column; }
+  .flow-step { border-radius: var(--radius) !important; margin-bottom: 4px; }
+  .flow-step:not(:last-child)::after { display: none; }
+}
+@media (max-width: 600px) {
+  .header { padding: 0 16px; }
+  .header-sub { display: none; }
+  .info-grid { grid-template-columns: 1fr; }
+  .metric-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== Print ===== */
+@media print {
+  .sidebar, .header { display: none; }
+  .main { margin: 0; padding: 20px; }
+  .card.collapsed .card-body { max-height: none; opacity: 1; padding: 20px 24px; }
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5cae9; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9fa8da; }
+
+/* ===== Back to top ===== */
+.back-top {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  transform: translateY(10px);
+  z-index: 800;
+}
+.back-top.show { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--primary-light); }
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 850;
+}
+.overlay.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+  <div class="header-logo">GFX<span>Bench</span></div>
+  <div class="header-sub">GPU 基准测试深度分析报告</div>
+</header>
+
+<!-- Overlay for mobile -->
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-section">概览</div>
+  <a href="#scoring"><span class="nav-icon">📊</span>评分计算机制</a>
+
+  <div class="sidebar-section">测试项分析</div>
+  <a href="#gl_alu"><span class="nav-icon">⚡</span>gl_alu</a>
+  <a href="#gl_blending"><span class="nav-icon">🎨</span>gl_blending</a>
+  <a href="#gl_driver"><span class="nav-icon">🔧</span>gl_driver</a>
+  <a href="#gl_fill"><span class="nav-icon">📐</span>gl_fill</a>
+  <a href="#gl_egypt"><span class="nav-icon">🏜️</span>gl_egypt</a>
+  <a href="#gl_trex"><span class="nav-icon">🦖</span>gl_trex</a>
+  <a href="#gl_manhattan"><span class="nav-icon">🏙️</span>gl_manhattan</a>
+  <a href="#gl_manhattan31"><span class="nav-icon">🌆</span>gl_manhattan31</a>
+  <a href="#gl_tess"><span class="nav-icon">💎</span>gl_tess</a>
+  <a href="#gl_5_high"><span class="nav-icon">🔆</span>gl_5_high</a>
+  <a href="#gl_5_normal"><span class="nav-icon">🔅</span>gl_5_normal</a>
+  <a href="#vulkan_5_high"><span class="nav-icon">🔥</span>vulkan_5_high</a>
+  <a href="#vulkan_5_normal"><span class="nav-icon">❄️</span>vulkan_5_normal</a>
+
+  <div class="sidebar-section">综合分析</div>
+  <a href="#testflow"><span class="nav-icon">🔄</span>测试流程详解</a>
+  <a href="#resources"><span class="nav-icon">📋</span>资源需求汇总</a>
+  <a href="#bottleneck"><span class="nav-icon">🔍</span>瓶颈分析总结</a>
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+
+<!-- ==================== Section 1: Scoring ==================== -->
+<section class="section" id="scoring">
+  <h2 class="section-title">评分计算机制</h2>
+  <p class="section-desc">GFXBench 的评分体系基于帧率（FPS）与归一化分数（Normalized Score），核心逻辑来源于渲染引擎的计时与帧计数模块。</p>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">核心公式</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="formula-box">
+        <div class="formula">FPS = frames / elapsed_time × 1000</div>
+        <div class="formula-desc">帧率 = 总帧数 ÷ 已用时间(毫秒) × 1000</div>
+      </div>
+      <div class="formula-box" style="margin-top: 12px;">
+        <div class="formula">Normalized Score = frames × test_length / elapsed_time</div>
+        <div class="formula-desc">归一化分数 = 总帧数 × 测试时长 ÷ 已用时间，用于不同时长测试间的横向对比</div>
+      </div>
+
+      <div class="subsection" style="margin-top: 20px;">
+        <div class="subsection-title">源码参考</div>
+        <div class="code-block">
+<span class="cm">// rendertest.cpp L122 — Score 计算</span>
+<span class="type">score</span> = <span class="fn">duration_</span> / <span class="fn">dt</span> * <span class="fn">frames_</span>;
+
+<span class="cm">// test_base_gfx.cpp L531 — FPS 计算</span>
+<span class="fn">fps</span> = <span class="kw">double</span>(<span class="fn">m_frames</span>) / <span class="fn">m_elapsed_time</span> * <span class="num">1000.0</span>;
+
+<span class="cm">// test_base_gfx.cpp L688 — 归一化 Score</span>
+<span class="kw">return</span> (<span class="kw">double</span>)<span class="fn">m_frames</span> * <span class="fn">test_length</span> / <span class="fn">m_elapsed_time</span>;
+        </div>
+        <p style="margin-top: 8px; font-size: 13px; color: var(--text-light);">
+          <span class="code-ref">rendertest.cpp:122</span>
+          <span class="code-ref">test_base_gfx.cpp:531</span>
+          <span class="code-ref">test_base_gfx.cpp:688</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">离屏 vs 在屏模式</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">在屏模式 (Onscreen)</div>
+          <div class="info-value">渲染到屏幕可见 Surface</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">离屏模式 (Offscreen)</div>
+          <div class="info-value">渲染到 FBO/PBuffer，不受 VSync 限制</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Onscreen 特点</div>
+          <div class="info-value">受显示刷新率上限约束</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Offscreen 特点</div>
+          <div class="info-value">可测出 GPU 真实最大性能</div>
+        </div>
+      </div>
+      <p style="font-size: 13px; color: var(--text-light); margin-top: 8px;">
+        离屏模式统一渲染分辨率（通常 1080p 或设备原生分辨率），消除 VSync 和合成器影响，是跨设备对比的推荐模式。在屏模式则反映真实游戏体验。
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">结果指标</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="metric-icon">🏆</div>
+          <div class="metric-name">Score</div>
+          <div class="metric-val">归一化分数</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">📈</div>
+          <div class="metric-name">FPS</div>
+          <div class="metric-val">每秒帧数</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">🔢</div>
+          <div class="metric-name">Frame Count</div>
+          <div class="metric-val">总渲染帧数</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">⏱️</div>
+          <div class="metric-name">Load Time</div>
+          <div class="metric-val">资源加载耗时</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">⏳</div>
+          <div class="metric-name">Elapsed Time</div>
+          <div class="metric-val">测试运行总时间</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== Section 2: Test Analysis ==================== -->
+<section class="section" id="tests">
+  <h2 class="section-title">各测试项详细分析</h2>
+  <p class="section-desc">以下对 GFXBench 每项基准测试进行深入解析，涵盖渲染方法、测试流程、瓶颈定位与资源需求。</p>
+
+  <!-- gl_alu -->
+  <div class="card" id="gl_alu">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_alu — ALU 运算测试
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine1 (微测试)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">绘制调用</div><div class="info-value">1</div></div>
+          <div class="info-item"><div class="info-label">三角形数</div><div class="info-value">2</div></div>
+          <div class="info-item"><div class="info-label">分辨率</div><div class="info-value">全屏</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">极低</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>仅使用 <span class="hl">1 个绘制调用</span>绘制 <span class="hl">2 个三角形</span>（一个全屏四边形），在片段着色器中执行复杂的 <span class="hl">Ray-Marching</span> 算法。着色器包含大量数学运算（三角函数、迭代求交等），使得片段着色器成为绝对瓶颈。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">编译着色器<br>创建全屏VAO</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">GPU着色器缓存<br>驱动预热</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行play_time<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-alu">ALU 运算能力</span> — 片段着色器中的数学运算密度，测试 GPU 核心计算吞吐量。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-alu">ALU 瓶颈</span> — 极少的几何体与纹理带宽需求，几乎全部时间消耗在片段着色器的算术逻辑单元上。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">极低 (&lt;10MB)</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">不需要</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">无</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_blending -->
+  <div class="card" id="gl_blending">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_blending — UI 混合测试
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine1 (微测试)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">绘制调用</div><div class="info-value">多个</div></div>
+          <div class="info-item"><div class="info-label">几何体</div><div class="info-value">多个纹理四边形</div></div>
+          <div class="info-item"><div class="info-label">分辨率</div><div class="info-value">全屏</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>渲染多个带 Alpha 通道的纹理四边形，启用 <span class="hl">Alpha Blending</span>，模拟典型 UI 叠加渲染场景。多个半透明层逐层叠加，每帧需要大量混合操作。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载纹理<br>创建四边形</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">纹理缓存<br>混合管线预热</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行play_time<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-rop">ROP 混合性能</span> — 渲染输出单元(ROP)的 Alpha 混合吞吐量，测试像素混合操作的硬件效率。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-rop">ROP 瓶颈</span> — 大量重叠半透明像素的混合操作，对 ROP 单位的混合带宽和效率形成压力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低 (~20MB)</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">不需要</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">多个RGBA纹理</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_driver -->
+  <div class="card" id="gl_driver">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_driver — CPU/驱动开销测试
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine1 (微测试)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">绘制调用</div><div class="info-value">2500</div></div>
+          <div class="info-item"><div class="info-label">状态切换</div><div class="info-value">频繁</div></div>
+          <div class="info-item"><div class="info-label">分辨率</div><div class="info-value">全屏</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>每帧发出 <span class="hl">2500 个绘制调用</span>，并在调用间频繁切换 GPU 状态（绑定不同纹理、切换着色器程序、修改混合模式等）。每个绘制调用本身渲染极简几何体，GPU 工作负载极低，瓶颈完全在 CPU 端的驱动验证与命令提交。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">创建多组着色器<br>加载多纹理</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">驱动路径预热<br>命令缓冲初始化</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">2500次DrawCall<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-cpu">CPU 驱动开销</span> — OpenGL 驱动的命令验证、状态检查与提交效率，测试 CPU 端驱动软件栈的性能。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-cpu">CPU 瓶颈</span> — GPU 几乎空闲等待命令，瓶颈在 CPU 端的驱动验证和 draw call 提交路径。此测试可有效区分不同驱动实现的效率。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低 (~30MB)</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">可选</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">多个小纹理</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_fill -->
+  <div class="card" id="gl_fill">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_fill — 填充率测试
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine1 (微测试)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">绘制调用</div><div class="info-value">多个</div></div>
+          <div class="info-item"><div class="info-label">几何体</div><div class="info-value">重叠全屏四边形</div></div>
+          <div class="info-item"><div class="info-label">分辨率</div><div class="info-value">全屏</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>渲染多个 <span class="hl">重叠的全屏四边形</span>，使用压缩纹理（ETC/ASTC），最大化每帧的像素填充量。着色器极简，确保瓶颈在像素输出而非计算。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载压缩纹理<br>创建全屏四边形</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">纹理上传<br>缓存预热</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">重叠全屏绘制<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">填充率 / 带宽</span> — GPU 的像素填充吞吐量与显存带宽，测试大量像素写入时的性能极限。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">带宽瓶颈</span> — 极简着色器 + 大量像素输出，瓶颈在显存带宽和 ROP 写入速度。高分辨率下尤为明显。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">低 (~20MB)</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">不需要</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">压缩纹理(ETC/ASTC)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_egypt -->
+  <div class="card" id="gl_egypt">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_egypt — Egypt 场景
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine2</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">前向渲染 (Forward)</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">113 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">阴影方式</div><div class="info-value">投影阴影 512×512</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>使用 Engine2 的前向渲染管线，渲染一个古埃及主题的 3D 场景。包含角色动画、投影阴影（512×512 阴影贴图）、多光源照明和纹理映射。场景复杂度适中，是典型的移动端游戏负载。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载模型/纹理<br>创建阴影贴图</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">GPU缓存预热<br>驱动优化启动</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行113s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-general">综合 GPU 性能</span> — 典型移动游戏场景的综合渲染能力，包含几何处理、纹理采样、光照计算与阴影渲染。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-general">综合瓶颈</span> — 前向渲染的多光源叠加、阴影贴图采样与纹理带宽形成混合瓶颈，具体取决于设备架构。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">大量纹理 + 阴影贴图</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_trex -->
+  <div class="card" id="gl_trex">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_trex — T-Rex 场景
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es2">ES 2.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine2</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">前向渲染 (Forward)</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">56 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">阴影方式</div><div class="info-value">深度阴影 1024×1024</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>使用 Engine2 前向渲染管线，渲染恐龙主题场景。相比 Egypt，T-Rex 使用更高分辨率的 <span class="hl">深度阴影贴图 (1024×1024)</span>，场景几何复杂度更高，包含更多动态角色与植被渲染。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载模型/纹理<br>创建1024阴影贴图</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">GPU缓存预热<br>驱动优化启动</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行56s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-general">综合 GPU 性能</span> — 比 Egypt 更重的游戏场景负载，更高几何复杂度与阴影质量。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-general">综合瓶颈</span> — 几何处理、阴影贴图采样与纹理带宽混合瓶颈，阴影质量提升增加了带宽压力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 2.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">大量纹理 + 1024阴影贴图</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_manhattan -->
+  <div class="card" id="gl_manhattan">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_manhattan — Manhattan 场景
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es3">ES 3.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine3</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 3.0</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 (Deferred)</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">62 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">315 MB</div></div>
+          <div class="info-item"><div class="info-label">后处理</div><div class="info-value">SSAO + Bloom</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>使用 Engine3 的 <span class="hl">延迟渲染</span> 管线。几何阶段写入 G-Buffer（法线、深度、反照率等），光照阶段在屏幕空间计算。后处理包含 <span class="hl">SSAO</span>（屏幕空间环境光遮蔽）和 <span class="hl">Bloom</span>（泛光），显著增加带宽与计算需求。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">创建G-Buffer<br>加载资源/着色器</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">MRT预热<br>驱动优化启动</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行62s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">带宽 / 延迟渲染</span> — 延迟渲染的 G-Buffer 读写带宽、多遍光照计算与后处理效果。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">带宽瓶颈</span> — G-Buffer 的多目标渲染(MRT)产生大量显存读写，SSAO 和 Bloom 进一步增加带宽消耗。延迟渲染天然带宽密集。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 3.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">315 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">G-Buffer + 阴影 + 材质</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_manhattan31 -->
+  <div class="card" id="gl_manhattan31">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_manhattan31 — Manhattan 3.1 场景
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es31">ES 3.1</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine31</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 + Compute</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">62 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">315 MB</div></div>
+          <div class="info-item"><div class="info-label">特性</div><div class="info-value">Compute Shaders</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>在 Manhattan 基础上升级，使用 <span class="hl">Compute Shaders</span> 替代部分片段着色器工作（如光照计算、后处理等）。延迟渲染管线保留，但光照阶段利用 Compute Shader 的共享内存和线程组优化，减少冗余采样。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">创建G-Buffer<br>编译Compute着色器</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">Compute预热<br>SSBO初始化</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行62s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-compute">Compute Shader 性能</span> — GPU 通用计算能力，测试 Compute Shader 在渲染管线中的效率。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-compute">Compute 瓶颈</span> — Compute Shader 的线程调度、共享内存利用与显存访问模式成为关键瓶颈。同时保留延迟渲染的带宽压力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">315 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">G-Buffer + SSBO + 阴影</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_tess -->
+  <div class="card" id="gl_tess">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_tess — 曲面细分测试
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es31">ES 3.1 / GL 4.0</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine1 (微测试)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">ES 3.1 / OpenGL 4.0</div></div>
+          <div class="info-item"><div class="info-label">着色器阶段</div><div class="info-value">Tess + Geometry</div></div>
+          <div class="info-item"><div class="info-label">几何体</div><div class="info-value">贝塞尔面片</div></div>
+          <div class="info-item"><div class="info-label">分辨率</div><div class="info-value">全屏</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">中等</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>使用 <span class="hl">Tessellation Shader</span> 和 <span class="hl">Geometry Shader</span> 渲染贝塞尔曲面。控制着色器设定细分级别，评估着色器生成细分顶点，几何着色器进一步处理图元。测试 GPU 的可编程几何管线能力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">编译Tess/GS着色器<br>创建面片数据</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">细分管线预热<br>参数缓存</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">动态细分级别<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-tess">曲面细分能力</span> — GPU 可编程几何管线的吞吐量，测试 Tessellation Control/Evaluation Shader 的效率。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-tess">几何管线瓶颈</span> — 细分着色器生成大量新顶点，对几何管线的前端（顶点获取、图元装配）形成压力。Geometry Shader 的串行特性也可能成为瓶颈。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">ES 3.1 + Tess / GL 4.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">中等 (~100MB)</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">面片控制点 + 纹理</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_5_high -->
+  <div class="card" id="gl_5_high">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_5_high — Scene5 高品质
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es31">ES 3.1</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine4</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 + PBR</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">64.3 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">品质</div><div class="info-value">High (全特效)</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>使用 Engine4 的 <span class="hl">延迟渲染 + PBR</span> 管线。基于物理的渲染(PBR)材质系统，包含完整的后处理效果链：SSAO、Bloom、色调映射、抗锯齿等。高品质模式启用全部视觉效果，是 GFXBench 最重的 OpenGL 测试。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载PBR材质<br>创建G-Buffer</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">PBR管线预热<br>IBL缓存</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行64.3s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">现代渲染管线综合性能</span> — PBR + 延迟渲染 + 全后处理，测试现代游戏引擎的完整 GPU 负载。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">带宽 + ALU 混合瓶颈</span> — PBR 的多遍 BRDF 计算（ALU 密集）与延迟渲染的 G-Buffer 读写（带宽密集）叠加，后处理进一步增加两种压力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">PBR材质 + IBL + 阴影</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gl_5_normal -->
+  <div class="card" id="gl_5_normal">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        gl_5_normal — Scene5 普通品质
+        <span class="badge badge-gl">OpenGL</span>
+        <span class="badge badge-es31">ES 3.1</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine4</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 + PBR</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">64.3 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">品质</div><div class="info-value">Normal (精简特效)</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>与 gl_5_high 使用相同引擎和场景，但 <span class="hl">减少后处理效果</span>（降低 SSAO 采样数、简化 Bloom、降低阴影质量等）。PBR 材质系统保留，但光照计算精度和后处理链缩减，降低 GPU 负载。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">加载PBR材质<br>创建G-Buffer</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">PBR管线预热<br>精简后处理</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行64.3s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">glFinish<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-general">中等负载渲染性能</span> — 精简版现代渲染管线，测试 GPU 在可接受画质下的性能余量。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-general">混合瓶颈（减轻）</span> — 与 High 模式类似但压力减轻，带宽和 ALU 压力均降低，更容易区分设备间差距。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">OpenGL ES 3.1</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">PBR材质 + 阴影(精简)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- vulkan_5_high -->
+  <div class="card" id="vulkan_5_high">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        vulkan_5_high — Scene5 高品质 (Vulkan)
+        <span class="badge badge-vk">Vulkan</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine4 (Vulkan)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">Vulkan 1.0+</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 + PBR</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">64.3 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">品质</div><div class="info-value">High (全特效)</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>与 gl_5_high 相同的场景和渲染管线，但使用 <span class="hl">Vulkan API</span> 实现。利用 Vulkan 的低开销命令缓冲、显式内存管理和多线程命令录制，减少驱动层 CPU 开销。Render Pass 和 Subpass 优化可减少 G-Buffer 的中间存储。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">创建Vulkan设备<br>加载PBR资源</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">Pipeline缓存<br>命令缓冲编译</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行64.3s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">vkQueueWaitIdle<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">Vulkan 渲染管线性能</span> — 与 OpenGL 版本对比，测试 Vulkan 低开销 API 的实际性能优势。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-bw">带宽 + ALU 混合瓶颈</span> — GPU 端瓶颈与 GL 版本相同，但 CPU 端驱动开销更低。Vulkan 的 Subpass 优化可减轻 G-Buffer 带宽压力。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">Vulkan 1.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">PBR材质 + IBL + 阴影</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- vulkan_5_normal -->
+  <div class="card" id="vulkan_5_normal">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">
+        vulkan_5_normal — Scene5 普通品质 (Vulkan)
+        <span class="badge badge-vk">Vulkan</span>
+      </div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="subsection">
+        <div class="subsection-title">基本信息</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">引擎</div><div class="info-value">Engine4 (Vulkan)</div></div>
+          <div class="info-item"><div class="info-label">API 版本</div><div class="info-value">Vulkan 1.0+</div></div>
+          <div class="info-item"><div class="info-label">渲染路径</div><div class="info-value">延迟渲染 + PBR</div></div>
+          <div class="info-item"><div class="info-label">时长</div><div class="info-value">64.3 秒</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">品质</div><div class="info-value">Normal (精简特效)</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">渲染方法</div>
+        <p>与 gl_5_normal 相同场景与精简特效，使用 <span class="hl">Vulkan API</span> 实现。减少后处理效果以降低 GPU 负载，同时保留 Vulkan 的低 CPU 开销优势。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试流程</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-name">Init</div><div class="flow-step-desc">创建Vulkan设备<br>加载PBR资源</div></div>
+          <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-name">Warmup</div><div class="flow-step-desc">Pipeline缓存<br>精简后处理</div></div>
+          <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-name">Measure</div><div class="flow-step-desc">运行64.3s<br>统计帧数</div></div>
+          <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-name">Finish</div><div class="flow-step-desc">vkQueueWaitIdle<br>刷新管线</div></div>
+          <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-name">Report</div><div class="flow-step-desc">计算Score/FPS<br>输出结果</div></div>
+        </div>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">测试点</div>
+        <p><span class="bottleneck-tag bottleneck-general">Vulkan 中等负载性能</span> — Vulkan API 在精简特效下的渲染效率，与 GL 版本横向对比。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">瓶颈点</div>
+        <p><span class="bottleneck-tag bottleneck-general">混合瓶颈（减轻）</span> — 与 High 版本类似但压力减轻，Vulkan 的低开销优势在 CPU 密集场景更明显。</p>
+      </div>
+      <div class="subsection">
+        <div class="subsection-title">资源需求</div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">最低 API</div><div class="info-value">Vulkan 1.0</div></div>
+          <div class="info-item"><div class="info-label">最低内存</div><div class="info-value">160 MB</div></div>
+          <div class="info-item"><div class="info-label">深度缓冲</div><div class="info-value">需要 (24-bit + MRT)</div></div>
+          <div class="info-item"><div class="info-label">纹理需求</div><div class="info-value">PBR材质 + 阴影(精简)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== Section 3: Test Flow Detail ==================== -->
+<section class="section" id="testflow">
+  <h2 class="section-title">测试流程详解</h2>
+  <p class="section-desc">GFXBench 的每项测试均遵循统一的五阶段流程，确保结果的可重复性与跨测试可比性。</p>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">阶段一：Init（初始化）</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">主要工作</div><div class="info-value">加载资源、创建渲染目标</div></div>
+        <div class="info-item"><div class="info-label">耗时占比</div><div class="info-value">不计时</div></div>
+      </div>
+      <p style="margin-top: 12px;">初始化阶段完成以下工作：</p>
+      <ul style="margin: 8px 0 0 20px; line-height: 2;">
+        <li>加载 3D 模型、纹理、着色器等资源文件</li>
+        <li>创建渲染目标（Framebuffer、G-Buffer 等）</li>
+        <li>编译并链接着色器程序</li>
+        <li>初始化场景图与动画系统</li>
+        <li>创建阴影贴图和中间渲染目标</li>
+      </ul>
+      <div class="code-block" style="margin-top: 12px;">
+<span class="cm">// 典型初始化流程</span>
+<span class="fn">loadResources</span>();          <span class="cm">// 加载模型/纹理</span>
+<span class="fn">createRenderTargets</span>();    <span class="cm">// 创建FBO/G-Buffer</span>
+<span class="fn">compileShaders</span>();         <span class="cm">// 编译着色器</span>
+<span class="fn">initSceneGraph</span>();         <span class="cm">// 初始化场景</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">阶段二：Warmup（预热）</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">主要工作</div><div class="info-value">GPU 缓存/驱动预热</div></div>
+        <div class="info-item"><div class="info-label">耗时占比</div><div class="info-value">不计时</div></div>
+      </div>
+      <p style="margin-top: 12px;">预热阶段的目的：</p>
+      <ul style="margin: 8px 0 0 20px; line-height: 2;">
+        <li>让 GPU 着色器缓存完成编译与缓存</li>
+        <li>触发驱动的优化路径（如着色器重编译）</li>
+        <li>将纹理和顶点数据上传至 GPU 显存</li>
+        <li>稳定时钟频率（避免动态调频影响）</li>
+        <li>确保后续测量阶段性能稳定</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">阶段三：Measure（测量）</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">主要工作</div><div class="info-value">运行 play_time，统计帧数</div></div>
+        <div class="info-item"><div class="info-label">耗时占比</div><div class="info-value">核心计时区间</div></div>
+      </div>
+      <p style="margin-top: 12px;">测量阶段是核心计时区间：</p>
+      <ul style="margin: 8px 0 0 20px; line-height: 2;">
+        <li>按 play_time 设定的时长持续渲染</li>
+        <li>每帧递增帧计数器 (m_frames++)</li>
+        <li>累计经过时间 (m_elapsed_time)</li>
+        <li>场景按预设路径运行，确保帧间负载一致</li>
+      </ul>
+      <div class="code-block" style="margin-top: 12px;">
+<span class="cm">// 测量循环核心逻辑</span>
+<span class="kw">while</span> (m_elapsed_time &lt; play_time) {
+    <span class="fn">renderFrame</span>();
+    <span class="fn">m_frames</span>++;
+    <span class="fn">m_elapsed_time</span> = <span class="fn">getCurrentTime</span>() - <span class="fn">m_start_time</span>;
+}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">阶段四：Finish（完成）</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">主要工作</div><div class="info-value">刷新渲染管线</div></div>
+        <div class="info-item"><div class="info-label">耗时占比</div><div class="info-value">不计时</div></div>
+      </div>
+      <p style="margin-top: 12px;">完成阶段确保所有 GPU 命令执行完毕：</p>
+      <ul style="margin: 8px 0 0 20px; line-height: 2;">
+        <li><strong>OpenGL:</strong> 调用 <span class="code-ref">glFinish()</span> 阻塞等待 GPU 完成</li>
+        <li><strong>Vulkan:</strong> 调用 <span class="code-ref">vkQueueWaitIdle()</span> 等待队列空闲</li>
+        <li>部分测试使用 readback（回读像素）隐式同步</li>
+        <li>确保计时准确，不遗漏未完成的 GPU 工作</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">阶段五：Report（报告）</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">主要工作</div><div class="info-value">计算 Score / FPS</div></div>
+        <div class="info-item"><div class="info-label">耗时占比</div><div class="info-value">不计时</div></div>
+      </div>
+      <p style="margin-top: 12px;">报告阶段计算并输出结果：</p>
+      <div class="code-block" style="margin-top: 8px;">
+<span class="cm">// FPS 计算 (test_base_gfx.cpp:531)</span>
+<span class="type">double</span> <span class="fn">fps</span> = <span class="kw">double</span>(<span class="fn">m_frames</span>) / <span class="fn">m_elapsed_time</span> * <span class="num">1000.0</span>;
+
+<span class="cm">// 归一化 Score 计算 (test_base_gfx.cpp:688)</span>
+<span class="type">double</span> <span class="fn">score</span> = (<span class="kw">double</span>)<span class="fn">m_frames</span> * <span class="fn">test_length</span> / <span class="fn">m_elapsed_time</span>;
+
+<span class="cm">// Score 计算 (rendertest.cpp:122)</span>
+<span class="type">score</span> = <span class="fn">duration_</span> / <span class="fn">dt</span> * <span class="fn">frames_</span>;
+      </div>
+      <p style="margin-top: 12px; font-size: 13px; color: var(--text-light);">
+        <strong>注意：</strong>Score 与 FPS 的关系：当 test_length = 1000ms 时，Score ≈ FPS × 1000。不同测试的 test_length 可能不同，Score 提供归一化对比。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== Section 4: Resource Requirements ==================== -->
+<section class="section" id="resources">
+  <h2 class="section-title">资源需求与最低平台要求</h2>
+  <p class="section-desc">各测试项的资源需求与最低平台要求汇总，便于快速评估设备兼容性。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>测试项</th>
+          <th>引擎</th>
+          <th>最低 API</th>
+          <th>最低内存</th>
+          <th>深度缓冲</th>
+          <th>纹理需求</th>
+          <th>测试时长</th>
+          <th>渲染路径</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>gl_alu</strong></td>
+          <td>Engine1</td>
+          <td>ES 2.0</td>
+          <td>&lt;10 MB</td>
+          <td>不需要</td>
+          <td>无</td>
+          <td>标准</td>
+          <td>微测试</td>
+        </tr>
+        <tr>
+          <td><strong>gl_blending</strong></td>
+          <td>Engine1</td>
+          <td>ES 2.0</td>
+          <td>~20 MB</td>
+          <td>不需要</td>
+          <td>多个RGBA纹理</td>
+          <td>标准</td>
+          <td>微测试</td>
+        </tr>
+        <tr>
+          <td><strong>gl_driver</strong></td>
+          <td>Engine1</td>
+          <td>ES 2.0</td>
+          <td>~30 MB</td>
+          <td>可选</td>
+          <td>多个小纹理</td>
+          <td>标准</td>
+          <td>微测试</td>
+        </tr>
+        <tr>
+          <td><strong>gl_fill</strong></td>
+          <td>Engine1</td>
+          <td>ES 2.0</td>
+          <td>~20 MB</td>
+          <td>不需要</td>
+          <td>压缩纹理</td>
+          <td>标准</td>
+          <td>微测试</td>
+        </tr>
+        <tr>
+          <td><strong>gl_egypt</strong></td>
+          <td>Engine2</td>
+          <td>ES 2.0</td>
+          <td>160 MB</td>
+          <td>24-bit</td>
+          <td>大量纹理 + 512阴影</td>
+          <td>113 s</td>
+          <td>前向渲染</td>
+        </tr>
+        <tr>
+          <td><strong>gl_trex</strong></td>
+          <td>Engine2</td>
+          <td>ES 2.0</td>
+          <td>160 MB</td>
+          <td>24-bit</td>
+          <td>大量纹理 + 1024阴影</td>
+          <td>56 s</td>
+          <td>前向渲染</td>
+        </tr>
+        <tr>
+          <td><strong>gl_manhattan</strong></td>
+          <td>Engine3</td>
+          <td>ES 3.0</td>
+          <td>315 MB</td>
+          <td>24-bit + MRT</td>
+          <td>G-Buffer + 阴影 + 材质</td>
+          <td>62 s</td>
+          <td>延迟渲染</td>
+        </tr>
+        <tr>
+          <td><strong>gl_manhattan31</strong></td>
+          <td>Engine31</td>
+          <td>ES 3.1</td>
+          <td>315 MB</td>
+          <td>24-bit + MRT</td>
+          <td>G-Buffer + SSBO + 阴影</td>
+          <td>62 s</td>
+          <td>延迟+Compute</td>
+        </tr>
+        <tr>
+          <td><strong>gl_tess</strong></td>
+          <td>Engine1</td>
+          <td>ES 3.1 / GL 4.0</td>
+          <td>~100 MB</td>
+          <td>需要</td>
+          <td>控制点 + 纹理</td>
+          <td>标准</td>
+          <td>曲面细分</td>
+        </tr>
+        <tr>
+          <td><strong>gl_5_high</strong></td>
+          <td>Engine4</td>
+          <td>ES 3.1</td>
+          <td>160 MB</td>
+          <td>24-bit + MRT</td>
+          <td>PBR + IBL + 阴影</td>
+          <td>64.3 s</td>
+          <td>延迟+PBR</td>
+        </tr>
+        <tr>
+          <td><strong>gl_5_normal</strong></td>
+          <td>Engine4</td>
+          <td>ES 3.1</td>
+          <td>160 MB</td>
+          <td>24-bit + MRT</td>
+          <td>PBR + 阴影(精简)</td>
+          <td>64.3 s</td>
+          <td>延迟+PBR</td>
+        </tr>
+        <tr>
+          <td><strong>vulkan_5_high</strong></td>
+          <td>Engine4</td>
+          <td>Vulkan 1.0</td>
+          <td>160 MB</td>
+          <td>24-bit + MRT</td>
+          <td>PBR + IBL + 阴影</td>
+          <td>64.3 s</td>
+          <td>延迟+PBR</td>
+        </tr>
+        <tr>
+          <td><strong>vulkan_5_normal</strong></td>
+          <td>Engine4</td>
+          <td>Vulkan 1.0</td>
+          <td>160 MB</td>
+          <td>24-bit + MRT</td>
+          <td>PBR + 阴影(精简)</td>
+          <td>64.3 s</td>
+          <td>延迟+PBR</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== Section 5: Bottleneck Analysis ==================== -->
+<section class="section" id="bottleneck">
+  <h2 class="section-title">测试点与瓶颈分析总结</h2>
+  <p class="section-desc">各测试项的核心测试点与性能瓶颈映射关系，帮助理解每项测试实际衡量的 GPU 能力维度。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>测试项</th>
+          <th>核心测试点</th>
+          <th>主要瓶颈</th>
+          <th>瓶颈类型</th>
+          <th>GPU 受压单元</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>gl_alu</strong></td>
+          <td>ALU 运算吞吐</td>
+          <td>片段着色器 Ray-Marching</td>
+          <td><span class="bottleneck-tag bottleneck-alu">ALU 瓶颈</span></td>
+          <td>着色器核心 (SP)</td>
+        </tr>
+        <tr>
+          <td><strong>gl_blending</strong></td>
+          <td>ROP 混合性能</td>
+          <td>多层 Alpha 混合叠加</td>
+          <td><span class="bottleneck-tag bottleneck-rop">ROP 瓶颈</span></td>
+          <td>渲染输出单元 (ROP)</td>
+        </tr>
+        <tr>
+          <td><strong>gl_driver</strong></td>
+          <td>CPU 驱动开销</td>
+          <td>2500 Draw Call + 状态切换</td>
+          <td><span class="bottleneck-tag bottleneck-cpu">CPU 瓶颈</span></td>
+          <td>CPU + 驱动软件栈</td>
+        </tr>
+        <tr>
+          <td><strong>gl_fill</strong></td>
+          <td>像素填充率</td>
+          <td>全屏重叠四边形写入</td>
+          <td><span class="bottleneck-tag bottleneck-bw">带宽瓶颈</span></td>
+          <td>显存带宽 + ROP</td>
+        </tr>
+        <tr>
+          <td><strong>gl_egypt</strong></td>
+          <td>综合游戏渲染</td>
+          <td>前向渲染 + 投影阴影</td>
+          <td><span class="bottleneck-tag bottleneck-general">综合瓶颈</span></td>
+          <td>全管线</td>
+        </tr>
+        <tr>
+          <td><strong>gl_trex</strong></td>
+          <td>综合游戏渲染(重)</td>
+          <td>前向渲染 + 深度阴影</td>
+          <td><span class="bottleneck-tag bottleneck-general">综合瓶颈</span></td>
+          <td>全管线</td>
+        </tr>
+        <tr>
+          <td><strong>gl_manhattan</strong></td>
+          <td>延迟渲染带宽</td>
+          <td>G-Buffer 读写 + SSAO + Bloom</td>
+          <td><span class="bottleneck-tag bottleneck-bw">带宽瓶颈</span></td>
+          <td>显存带宽 + 着色器核心</td>
+        </tr>
+        <tr>
+          <td><strong>gl_manhattan31</strong></td>
+          <td>Compute Shader</td>
+          <td>Compute 光照 + 延迟渲染</td>
+          <td><span class="bottleneck-tag bottleneck-compute">Compute 瓶颈</span></td>
+          <td>Compute 单元 + 带宽</td>
+        </tr>
+        <tr>
+          <td><strong>gl_tess</strong></td>
+          <td>曲面细分能力</td>
+          <td>Tess + Geometry Shader</td>
+          <td><span class="bottleneck-tag bottleneck-tess">几何管线瓶颈</span></td>
+          <td>几何前端 + 图元装配</td>
+        </tr>
+        <tr>
+          <td><strong>gl_5_high</strong></td>
+          <td>现代渲染全管线</td>
+          <td>PBR + 延迟渲染 + 全后处理</td>
+          <td><span class="bottleneck-tag bottleneck-bw">带宽 + ALU</span></td>
+          <td>全管线 (偏带宽)</td>
+        </tr>
+        <tr>
+          <td><strong>gl_5_normal</strong></td>
+          <td>现代渲染(精简)</td>
+          <td>PBR + 延迟渲染 + 精简后处理</td>
+          <td><span class="bottleneck-tag bottleneck-general">混合瓶颈(轻)</span></td>
+          <td>全管线</td>
+        </tr>
+        <tr>
+          <td><strong>vulkan_5_high</strong></td>
+          <td>Vulkan 全管线</td>
+          <td>PBR + 延迟 + 全后处理 (Vulkan)</td>
+          <td><span class="bottleneck-tag bottleneck-bw">带宽 + ALU</span></td>
+          <td>全管线 (偏带宽)</td>
+        </tr>
+        <tr>
+          <td><strong>vulkan_5_normal</strong></td>
+          <td>Vulkan 精简管线</td>
+          <td>PBR + 延迟 + 精简后处理 (Vulkan)</td>
+          <td><span class="bottleneck-tag bottleneck-general">混合瓶颈(轻)</span></td>
+          <td>全管线</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top: 24px;">
+    <div class="card-header" onclick="toggleCard(this)">
+      <div class="card-title">瓶颈维度解读</div>
+      <span class="card-toggle">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item" style="border-left: 4px solid #283593;">
+          <div class="info-label" style="color: #283593;">ALU 瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">GPU 着色器核心的算术运算吞吐量达到上限。复杂着色器（如 Ray-Marching、PBR BRDF）容易触发。提升方式：增加 CU/SM 数量或提升频率。</div>
+        </div>
+        <div class="info-item" style="border-left: 4px solid #880e4f;">
+          <div class="info-label" style="color: #880e4f;">ROP 瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">渲染输出单元的像素混合/写入能力达到上限。大量 Alpha Blending 或高分辨率输出时触发。提升方式：增加 ROP 数量或提升显存带宽。</div>
+        </div>
+        <div class="info-item" style="border-left: 4px solid #bf360c;">
+          <div class="info-label" style="color: #bf360c;">CPU 瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">CPU 端驱动验证和命令提交成为瓶颈。大量 Draw Call 或状态切换时触发。Vulkan/Metal 等低开销 API 可显著缓解。</div>
+        </div>
+        <div class="info-item" style="border-left: 4px solid #004d40;">
+          <div class="info-label" style="color: #004d40;">带宽瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">显存读写带宽达到上限。延迟渲染的 G-Buffer、高分辨率纹理采样、后处理遍次容易触发。提升方式：增加显存位宽或使用更快的显存。</div>
+        </div>
+        <div class="info-item" style="border-left: 4px solid #4a148c;">
+          <div class="info-label" style="color: #4a148c;">内存瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">显存容量或缓存未命中率达到瓶颈。大场景、高分辨率纹理和多重渲染目标容易触发。提升方式：增加显存容量或优化缓存利用率。</div>
+        </div>
+        <div class="info-item" style="border-left: 4px solid #1b5e20;">
+          <div class="info-label" style="color: #1b5e20;">几何管线瓶颈</div>
+          <div class="info-value" style="font-size: 13px; font-weight: 400;">GPU 几何前端（顶点获取、图元装配、曲面细分）达到上限。高面数模型或 Tessellation Shader 容易触发。提升方式：增强几何前端吞吐。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Back to top -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+function toggleCard(header) {
+  const card = header.parentElement;
+  card.classList.toggle('collapsed');
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+
+// Active nav tracking
+const sections = document.querySelectorAll('.section, .card[id]');
+const navLinks = document.querySelectorAll('.sidebar a');
+
+function updateActiveNav() {
+  let current = '';
+  sections.forEach(section => {
+    const rect = section.getBoundingClientRect();
+    if (rect.top <= 120) {
+      current = section.id;
+    }
+  });
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === '#' + current) {
+      link.classList.add('active');
+    }
+  });
+}
+
+// Back to top
+function updateBackTop() {
+  const btn = document.getElementById('backTop');
+  if (window.scrollY > 400) {
+    btn.classList.add('show');
+  } else {
+    btn.classList.remove('show');
+  }
+}
+
+window.addEventListener('scroll', () => {
+  updateActiveNav();
+  updateBackTop();
+}, { passive: true });
+
+// Smooth scroll for nav links
+navLinks.forEach(link => {
+  link.addEventListener('click', (e) => {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    if (window.innerWidth <= 1024) {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    }
+  });
+});
+</script>
+
+</body>
+</html>

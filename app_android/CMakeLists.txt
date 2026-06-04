@@ -169,8 +169,13 @@ endif()
 configure_file(app-template/res.values.${PRODUCT_FAMILY}.xml.in ${GENERATED_JAVA_APP_DIR}/res/values/${PRODUCT_ID}.xml @ONLY)
 
 # Set up gradle
-set(GRADLE_EXECUTABLE ${CMAKE_CURRENT_LIST_DIR}/gradlew)
-execute_process(COMMAND chmod +x ${GRADLE_EXECUTABLE})
+find_program(GRADLE_SYSTEM gradle)
+if(GRADLE_SYSTEM)
+    set(GRADLE_EXECUTABLE ${GRADLE_SYSTEM})
+else()
+    set(GRADLE_EXECUTABLE ${CMAKE_CURRENT_LIST_DIR}/gradlew)
+endif()
+execute_process(COMMAND chmod +x ${CMAKE_CURRENT_LIST_DIR}/gradlew)
 
 if (OPT_COMMUNITY_BUILD)
     # Create bundle
