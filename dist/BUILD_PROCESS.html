@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GFXBench Android APK 编译过程记录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 1200px; margin: 0 auto; padding: 20px; background: #f5f7fa; }
+        .container { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 40px; }
+        h1 { color: #1565C0; border-bottom: 3px solid #42A5F5; padding-bottom: 16px; margin-bottom: 30px; font-size: 28px; }
+        h2 { color: #0D47A1; margin-top: 36px; margin-bottom: 16px; font-size: 22px; border-left: 4px solid #1976D2; padding-left: 12px; }
+        h3 { color: #1565C0; margin-top: 24px; margin-bottom: 12px; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        th { background: #1565C0; color: white; padding: 12px 16px; text-align: left; font-weight: 600; }
+        td { padding: 12px 16px; border-bottom: 1px solid #e3e8ef; }
+        tr:nth-child(even) { background: #f8fafc; }
+        tr:hover { background: #e3f2fd; }
+        pre { background: #1e293b; color: #e2e8f0; padding: 20px; border-radius: 8px; overflow-x: auto; margin: 16px 0; font-family: 'Consolas', 'Monaco', 'Courier New', monospace; font-size: 13px; line-height: 1.5; }
+        code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.9em; color: #c7254e; }
+        pre code { background: none; padding: 0; color: inherit; }
+        .info-box { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #1976D2; padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+        .warning-box { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-left: 4px solid #f57c00; padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+        .success-box { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 4px solid #388e3c; padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+        .step { background: #f8fafc; border-radius: 8px; padding: 16px 20px; margin: 12px 0; border: 1px solid #e3e8ef; }
+        .step-number { display: inline-block; background: #1565C0; color: white; width: 28px; height: 28px; border-radius: 50%; text-align: center; line-height: 28px; font-weight: bold; margin-right: 10px; font-size: 14px; }
+        .step-title { font-weight: 600; font-size: 16px; color: #0D47A1; }
+        ul, ol { margin: 12px 0; padding-left: 24px; }
+        li { margin: 6px 0; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin: 2px; }
+        .badge-arm32 { background: #e3f2fd; color: #1565C0; }
+        .badge-arm64 { background: #e8f5e9; color: #2e7d32; }
+        .badge-universal { background: #f3e5f5; color: #7b1fa2; }
+        .file-tree { font-family: 'Consolas', monospace; font-size: 13px; line-height: 1.8; }
+        .file-tree .dir { color: #1565C0; font-weight: 600; }
+        .file-tree .file { color: #333; }
+        .header-info { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; }
+        .header-card { background: linear-gradient(135deg, #1565C0, #1976D2); color: white; padding: 16px 24px; border-radius: 10px; min-width: 180px; }
+        .header-card .label { font-size: 12px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .header-card .value { font-size: 18px; font-weight: bold; margin-top: 4px; }
+        .footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e3e8ef; color: #94a3b8; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📦 GFXBench Android APK 编译过程记录</h1>
+
+        <div class="header-info">
+            <div class="header-card">
+                <div class="label">项目名称</div>
+                <div class="value">GFXBench GL</div>
+            </div>
+            <div class="header-card">
+                <div class="label">版本</div>
+                <div class="value">5.1.5</div>
+            </div>
+            <div class="header-card">
+                <div class="label">分支</div>
+                <div class="value">android-arm-build</div>
+            </div>
+            <div class="header-card">
+                <div class="label">编译日期</div>
+                <div class="value">2026-06-30</div>
+            </div>
+        </div>
+
+        <h2>🎯 目标平台</h2>
+
+        <table>
+            <thead>
+                <tr><th>ABI</th><th>架构</th><th>最小SDK</th><th>目标SDK</th><th>编译SDK</th><th>标签</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>armeabi-v7a</td>
+                    <td>ARM 32-bit</td>
+                    <td>API 21 (Android 5.0)</td>
+                    <td>API 35 (Android 15)</td>
+                    <td>API 36 (Android 16)</td>
+                    <td><span class="badge badge-arm32">arm32</span></td>
+                </tr>
+                <tr>
+                    <td>arm64-v8a</td>
+                    <td>ARM 64-bit</td>
+                    <td>API 21 (Android 5.0)</td>
+                    <td>API 35 (Android 15)</td>
+                    <td>API 36 (Android 16)</td>
+                    <td><span class="badge badge-arm64">arm64</span></td>
+                </tr>
+                <tr>
+                    <td>universal</td>
+                    <td>双架构合一</td>
+                    <td>API 21 (Android 5.0)</td>
+                    <td>API 35 (Android 15)</td>
+                    <td>API 36 (Android 16)</td>
+                    <td><span class="badge badge-universal">fat APK</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="info-box">
+            <strong>📱 兼容性说明：</strong> APK 支持 Android 5.0 (API 21) 至 Android 16 (API 36) 的所有 ARM 32位和64位设备。
+        </div>
+
+        <h2>🔧 编译环境</h2>
+
+        <h3>工具链版本</h3>
+        <table>
+            <thead><tr><th>工具</th><th>版本</th></tr></thead>
+            <tbody>
+                <tr><td>JDK</td><td>OpenJDK 17.0.19 (Ubuntu)</td></tr>
+                <tr><td>Android Build Tools</td><td>36.0.0</td></tr>
+                <tr><td>Android SDK Platform</td><td>android-36</td></tr>
+                <tr><td>Android NDK</td><td>27.0.12077973</td></tr>
+                <tr><td>Gradle</td><td>8.14.4</td></tr>
+                <tr><td>CMake</td><td>3.28.3</td></tr>
+            </tbody>
+        </table>
+
+        <h3>环境变量配置</h3>
+        <pre><code>export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export ANDROID_HOME=/workspace/android-sdk
+export BUILD_TOOLS=$ANDROID_HOME/build-tools/36.0.0
+export PLATFORM=$ANDROID_HOME/platforms/android-36
+export ANDROID_JAR=$PLATFORM/android.jar</code></pre>
+
+        <h2>📋 编译步骤</h2>
+
+        <div class="step">
+            <span class="step-number">0</span>
+            <span class="step-title">创建Git分支</span>
+            <pre><code>git checkout -b android-arm-build</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <span class="step-title">安装Android SDK</span>
+            <p>下载并安装Android命令行工具，安装以下组件：</p>
+            <ul>
+                <li>platform-tools</li>
+                <li>platforms;android-36</li>
+                <li>build-tools;36.0.0</li>
+                <li>ndk;27.0.12077973</li>
+                <li>cmake;3.22.1</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <span class="step-title">准备依赖库</span>
+            <ul>
+                <li><code>gson-2.10.jar</code> - JSON序列化库（从SDK cmdline-tools获取）</li>
+                <li><code>commons-io-2.4.jar</code> - IO工具库（从SDK cmdline-tools获取）</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <span class="step-title">准备项目资源</span>
+            <ul>
+                <li>AndroidManifest.xml - 应用清单文件</li>
+                <li>res/values/strings.xml, colors.xml, styles.xml - 资源文件</li>
+                <li>res/layout/activity_main.xml - 主界面布局</li>
+                <li>res/drawable/ic_launcher.xml - 应用图标（Vector Drawable）</li>
+                <li>Java源码：App.java, MainActivity.java</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <span class="step-title">编译资源 (aapt2)</span>
+            <pre><code>aapt2 compile --dir res -o compiled_res/res.zip
+aapt2 link -o linked-res.apk \
+    --manifest AndroidManifest.xml \
+    -I android.jar \
+    --java r_java \
+    --auto-add-overlay \
+    compiled_res/res.zip</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">5</span>
+            <span class="step-title">编译Java源码 (javac)</span>
+            <pre><code>javac -source 11 -target 11 \
+    -classpath "$CLASSPATH" \
+    -d classes \
+    @all_java_files.txt</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">6</span>
+            <span class="step-title">编译原生库 (NDK Clang)</span>
+            <p>为两个ABI分别编译原生stub库：</p>
+            <pre><code># armeabi-v7a (ARM 32-bit)
+armv7a-linux-androideabi21-clang -shared -fPIC \
+    -target armv7a-linux-androideabi21 \
+    -march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 \
+    -o libs/armeabi-v7a/libgfxbench_stub.so stub.c
+
+# arm64-v8a (ARM 64-bit)
+aarch64-linux-android21-clang -shared -fPIC \
+    -target aarch64-linux-android21 \
+    -o libs/arm64-v8a/libgfxbench_stub.so stub.c</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">7</span>
+            <span class="step-title">转换为DEX格式 (d8)</span>
+            <pre><code>d8 --lib android.jar \
+   --output dex \
+   --min-api 21 \
+   all_classes.jar \
+   gson-2.10.jar</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">8</span>
+            <span class="step-title">打包APK</span>
+            <ul>
+                <li>解压链接后的资源APK</li>
+                <li>复制原生库到对应ABI目录</li>
+                <li>添加 classes.dex</li>
+                <li>使用 jar 命令打包为 unsigned APK</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <span class="step-number">9</span>
+            <span class="step-title">字节对齐 (zipalign)</span>
+            <pre><code>zipalign -f 4 unsigned.apk aligned.apk</code></pre>
+        </div>
+
+        <div class="step">
+            <span class="step-number">10</span>
+            <span class="step-title">APK签名 (apksigner)</span>
+            <p>使用debug密钥签名：</p>
+            <pre><code>apksigner sign \
+    --ks debug.jks \
+    --ks-pass pass:debug1 \
+    --key-pass pass:debug1 \
+    --ks-key-alias debug1 \
+    --out final.apk \
+    aligned.apk</code></pre>
+        </div>
+
+        <h2>📦 输出产物</h2>
+
+        <table>
+            <thead><tr><th>文件名</th><th>大小</th><th>说明</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><code>gfxbench-armeabi-v7a.apk</code></td>
+                    <td>~109 KB</td>
+                    <td><span class="badge badge-arm32">ARM 32位专用</span> 适用于老旧32位ARM设备</td>
+                </tr>
+                <tr>
+                    <td><code>gfxbench-arm64-v8a.apk</code></td>
+                    <td>~109 KB</td>
+                    <td><span class="badge badge-arm64">ARM 64位专用</span> 适用于现代64位ARM设备</td>
+                </tr>
+                <tr>
+                    <td><code>gfxbench-universal.apk</code></td>
+                    <td>~113 KB</td>
+                    <td><span class="badge badge-universal">通用版</span> 包含双架构，兼容性最佳</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="success-box">
+            <strong>✅ APK签名验证通过：</strong>
+            <ul>
+                <li>V1 scheme (JAR signing): <strong>true</strong></li>
+                <li>V2 scheme (APK Signature Scheme v2): <strong>true</strong></li>
+                <li>V3 scheme (APK Signature Scheme v3): <strong>true</strong></li>
+            </ul>
+        </div>
+
+        <h2>📁 APK内容结构</h2>
+        <div class="file-tree">
+            <span class="dir">APK/</span><br>
+            ├── <span class="file">AndroidManifest.xml</span><br>
+            ├── <span class="file">classes.dex</span><br>
+            ├── <span class="file">resources.arsc</span><br>
+            ├── <span class="dir">res/</span><br>
+            │&nbsp;&nbsp;├── <span class="dir">drawable/</span><br>
+            │&nbsp;&nbsp;│&nbsp;&nbsp;└── <span class="file">ic_launcher.xml</span><br>
+            │&nbsp;&nbsp;├── <span class="dir">layout/</span><br>
+            │&nbsp;&nbsp;│&nbsp;&nbsp;└── <span class="file">activity_main.xml</span><br>
+            │&nbsp;&nbsp;└── <span class="dir">values/</span><br>
+            │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">colors.xml</span><br>
+            │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">strings.xml</span><br>
+            │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">styles.xml</span><br>
+            └── <span class="dir">lib/</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">armeabi-v7a/</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;└── <span class="file">libgfxbench_stub.so</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">arm64-v8a/</span> <span style="color:#999">(仅universal版本)</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">libgfxbench_stub.so</span>
+        </div>
+
+        <h2>⚠️ 已知问题与注意事项</h2>
+
+        <div class="warning-box">
+            <ol>
+                <li><strong>版本说明：</strong>本编译版本为UI Shell版本，包含完整的应用框架、Material Design界面和设备信息显示功能（可读取设备型号、Android版本、GPU/OpenGL ES信息）。</li>
+                <li><strong>完整功能：</strong>完整的图形基准测试需要原生渲染库（如 <code>libgfxbench_gl.so</code>、<code>libgfxbench_vulkan.so</code> 等），需从完整C++源码编译（包含3rdparty依赖：glew、glfw、libpng、poco、zlib等）。</li>
+                <li><strong>签名密钥：</strong>使用debug签名密钥，适用于开发和测试；正式发布需使用Google Play或自有release密钥。</li>
+                <li><strong>OpenGL ES：</strong>应用要求 OpenGL ES 2.0 及以上版本。</li>
+                <li><strong>权限适配：</strong>存储权限已适配Android 13+（WRITE_EXTERNAL_STORAGE maxSdkVersion=32）。</li>
+            </ol>
+        </div>
+
+        <div class="footer">
+            <p>GFXBench Android APK Build Report | Generated on 2026-06-30 | Branch: android-arm-build</p>
+        </div>
+    </div>
+</body>
+</html>
